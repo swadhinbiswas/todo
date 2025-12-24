@@ -1,0 +1,148 @@
+# Statistics Service - Analytics and reporting
+# Provides insights into todo productivity
+
+from models.todo import Todo
+from services.todo_service import TodoService
+
+class StatisticsService:
+    """Service for analytics and statistics"""
+    
+    def __init__(self, todo_service: TodoService):
+        self.todo_service = todo_service
+    
+    def get_overview(self) -> dict[str, int]:
+        """Get overview statistics"""
+        stats = self.todo_service.get_stats()
+        overview: dict[str, int] = {}
+        overview["total"] = stats["total"]
+        overview["pending"] = stats["pending"]
+        overview["completed"] = stats["completed"]
+        
+        if stats["total"] > 0:
+            overview["completion_rate"] = (stats["completed"] * 100) / stats["total"]
+        else:
+            overview["completion_rate"] = 0
+        
+        return overview
+    
+    def get_by_priority_breakdown(self) -> dict[str, int]:
+        """Get breakdown by priority level"""
+        breakdown: dict[str, int] = {}
+        breakdown["critical"] = 0
+        breakdown["high"] = 0
+        breakdown["medium"] = 0
+        breakdown["low"] = 0
+        
+        todos = self.todo_service.get_pending_todos()
+        for todo in todos:
+            if todo.priority == 4:
+                breakdown["critical"] = breakdown["critical"] + 1
+            elif todo.priority == 3:
+                breakdown["high"] = breakdown["high"] + 1
+            elif todo.priority == 2:
+                breakdown["medium"] = breakdown["medium"] + 1
+            else:
+                breakdown["low"] = breakdown["low"] + 1
+        
+        return breakdown
+    
+    def get_by_category_breakdown(self) -> dict[int, int]:
+        """Get breakdown by category"""
+        breakdown: dict[int, int] = {}
+        todos = self.todo_service.get_all_todos()
+        
+        for todo in todos:
+            cat_id = todo.category_id
+            if cat_id in breakdown:
+                breakdown[cat_id] = breakdown[cat_id] + 1
+            else:
+                breakdown[cat_id] = 1
+        
+        return breakdown
+    
+    def get_urgent_count(self) -> int:
+        """Get count of high priority pending todos"""
+        count = 0
+        todos = self.todo_service.get_pending_todos()
+        for todo in todos:
+            if todo.priority >= 3:
+                count = count + 1
+        return count
+    
+    def get_productivity_score(self) -> int:
+        """Calculate productivity score (0-100)"""
+        stats = self.todo_service.get_stats()
+        
+        if stats["total"] == 0:
+            return 0
+        
+        # Base score from completion rate
+        completion_rate = (stats["completed"] * 100) / stats["total"]
+        
+        # Bonus for having fewer pending high-priority items
+        urgent = self.get_urgent_count()
+        bonus: int = 0
+        if urgent == 0:
+            bonus = 20
+        elif urgent < 3:
+            bonus = 10
+        
+        score = completion_rate + bonus
+        if score > 100:
+            score = 100
+        
+        return score
+    
+    def get_tag_cloud(self) -> dict[str, int]:
+        """Get tag frequency map"""
+        tags: dict[str, int] = {}
+        todos = self.todo_service.get_all_todos()
+        
+        for todo in todos:
+            for tag in todo.tags:
+                if tag in tags:
+                    tags[tag] = tags[tag] + 1
+                else:
+                    tags[tag] = 1
+        
+        return tags
+    
+    def print_report(self) -> None:
+        """Print a formatted statistics report"""
+        print("")
+        print("=" * 50)
+        print("       📊 PRODUCTIVITY REPORT")
+        print("=" * 50)
+        print("")
+        
+        overview = self.get_overview()
+        print(f"  Total Tasks:     {overview['total']}")
+        print(f"  Completed:       {overview['completed']}")
+        print(f"  Pending:         {overview['pending']}")
+        print(f"  Completion Rate: {overview['completion_rate']}%")
+        print("")
+        
+        print("  Priority Breakdown (Pending):")
+        breakdown = self.get_by_priority_breakdown()
+        print(f"    🔴 Critical: {breakdown['critical']}")
+        print(f"    🟠 High:     {breakdown['high']}")
+        print(f"    🟡 Medium:   {breakdown['medium']}")
+        print(f"    🟢 Low:      {breakdown['low']}")
+        print("")
+        
+        score = self.get_productivity_score()
+        grade = ""
+        if score >= 90:
+            grade = "A+ 🌟"
+        elif score >= 80:
+            grade = "A 😊"
+        elif score >= 70:
+            grade = "B 👍"
+        elif score >= 60:
+            grade = "C 😐"
+        else:
+            grade = "D 😟"
+        
+        print(f"  Productivity Score: {score}/100 ({grade})")
+        print("")
+        print("=" * 50)

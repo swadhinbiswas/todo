@@ -1,0 +1,125 @@
+# File Storage - File-based database operations
+# Provides CRUD operations for todos using file storage
+
+from models.todo import Todo
+from models.category import Category
+
+class FileDatabase:
+    """File-based database for todo storage"""
+    
+    def __init__(self, base_path: str):
+        self.base_path = base_path
+        self.todos_file = base_path + "/todos.txt"
+        self.categories_file = base_path + "/categories.txt"
+        self.config_file = base_path + "/config.txt"
+    
+    def ensure_files_exist(self) -> None:
+        """Create database files if they don't exist"""
+        # Try to open and close each file to ensure it exists
+        try:
+            f = open(self.todos_file, "r")
+            f.close()
+        except:
+            f = open(self.todos_file, "w")
+            f.close()
+    
+    def save_todo(self, todo: Todo) -> bool:
+        """Append a todo to the file"""
+        line = todo.to_line() + "\n"
+        f = open(self.todos_file, "a")
+        f.write(line)
+        f.close()
+        return True
+    
+    def save_all_todos(self, todos: list[Todo]) -> bool:
+        """Save all todos, overwriting existing file"""
+        content = ""
+        for todo in todos:
+            content = content + todo.to_line() + "\n"
+        f = open(self.todos_file, "w")
+        f.write(content)
+        f.close()
+        return True
+    
+    def load_todos(self) -> list[Todo]:
+        """Load all todos from file"""
+        todos: list[Todo] = []
+        f = open(self.todos_file, "r")
+        content = f.read()
+        f.close()
+        
+        # Parse lines - each line is a todo
+        # Format: id|title|description|done|priority|category_id|tags
+        lines = content.split("\n")
+        for line in lines:
+            if len(line) > 0:
+                todo = parse_todo_line(line)
+                if todo.id > 0:
+                    todos.append(todo)
+        return todos
+    
+    def delete_todo(self, todo_id: int) -> bool:
+        """Delete a todo by ID"""
+        todos = self.load_todos()
+        new_todos: list[Todo] = []
+        found = False
+        for todo in todos:
+            if todo.id != todo_id:
+                new_todos.append(todo)
+            else:
+                found = True
+        if found:
+            self.save_all_todos(new_todos)
+        return found
+    
+    def update_todo(self, updated_todo: Todo) -> bool:
+        """Update an existing todo"""
+        todos = self.load_todos()
+        new_todos: list[Todo] = []
+        found = False
+        for todo in todos:
+            if todo.id == updated_todo.id:
+                new_todos.append(updated_todo)
+                found = True
+            else:
+                new_todos.append(todo)
+        if found:
+            self.save_all_todos(new_todos)
+        return found
+    
+    def get_next_id(self) -> int:
+        """Get the next available todo ID"""
+        todos = self.load_todos()
+        max_id = 0
+        for todo in todos:
+            if todo.id > max_id:
+                max_id = todo.id
+        return max_id + 1
+
+
+def parse_todo_line(line: str) -> Todo:
+    """Parse a pipe-delimited line into a Todo object"""
+    parts = line.split("|")
+    if len(parts) < 4:
+        return Todo(0, "")
+    
+    id = int(parts[0])
+    title = parts[1]
+    description = parts[2] if len(parts) > 2 else ""
+    done = int(parts[3]) if len(parts) > 3 else 0
+    priority = int(parts[4]) if len(parts) > 4 else 2
+    category_id = int(parts[5]) if len(parts) > 5 else 0
+    
+    todo = Todo(id, title, description)
+    todo.done = done
+    todo.priority = priority
+    todo.category_id = category_id
+    
+    # Parse tags if present
+    if len(parts) > 6 and len(parts[6]) > 0:
+        tags = parts[6].split(",")
+        for tag in tags:
+            if len(tag) > 0:
+                todo.add_tag(tag)
+    
+    return todo

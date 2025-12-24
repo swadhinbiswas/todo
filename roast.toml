@@ -1,0 +1,72 @@
+default-features = []
+
+[package]
+name = "advanced_todo"
+version = "1.0.0"
+edition = "2024"
+authors = ["Roast Developer"]
+description = "Advanced Todo Application - Multi-module architecture demonstration for Roast"
+license = "MIT"
+keywords = ["todo", "productivity", "demo"]
+categories = ["applications"]
+readme = "README.md"
+entry = "src/main.roast"
+roast-version = ">=0.1.0"
+include = []
+exclude = []
+
+[dependencies]
+
+[dev-dependencies]
+roast-test = "0.1"
+
+[build-dependencies]
+
+[optional-dependencies]
+
+[features]
+default = []
+
+[scripts]
+lint = "kitchen check"
+test = "kitchen test"
+format = "kitchen fmt"
+run = "kitchen run"
+
+[build]
+target_dir = ""
+include_paths = ["src"]
+library_paths = []
+
+[build.gpu]
+enabled = false
+cuda_archs = []
+opencl_platforms = []
+
+[profile.dev]
+opt_level = "0"
+debug = true
+lto = false
+panic = "unwind"
+incremental = true
+
+[profile.release]
+opt_level = "3"
+debug = false
+lto = true
+panic = "unwind"
+incremental = false
+
+[profile.test]
+opt_level = "0"
+debug = true
+lto = false
+panic = "unwind"
+incremental = true
+
+[profile.bench]
+opt_level = "3"
+debug = false
+lto = true
+panic = "unwind"
+incremental = true

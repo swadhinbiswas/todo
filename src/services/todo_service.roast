@@ -1,0 +1,175 @@
+# Todo Service - Business logic for todo operations
+# Orchestrates between cache and file storage
+
+from models.todo import Todo, Priority
+from models.category import Category, create_default_categories
+from storage.cache import TodoCache
+from storage.file_db import FileDatabase
+
+class TodoService:
+    """Service layer for todo operations"""
+    
+    def __init__(self, data_path: str):
+        self.cache = TodoCache()
+        self.db = FileDatabase(data_path)
+        self.initialized: bool = False
+    
+    def initialize(self) -> None:
+        """Load data from storage into cache"""
+        # Load todos from file
+        todos = self.db.load_todos()
+        for todo in todos:
+            self.cache.add_todo(todo)
+        
+        # Load default categories
+        categories = create_default_categories()
+        for cat in categories:
+            self.cache.add_category(cat)
+        
+        self.cache.mark_clean()
+        self.initialized = True
+    
+    def create_todo(self, title: str, description: str = "") -> Todo:
+        """Create a new todo"""
+        todo = self.cache.create_new_todo(title, description)
+        return todo
+    
+    def get_todo(self, id: int) -> Todo:
+        """Get a todo by ID"""
+        return self.cache.get_todo(id)
+    
+    def update_todo(self, todo: Todo) -> bool:
+        """Update an existing todo"""
+        self.cache.add_todo(todo)  # Overwrite existing
+        return True
+    
+    def delete_todo(self, id: int) -> bool:
+        """Delete a todo"""
+        return self.cache.remove_todo(id)
+    
+    def mark_done(self, id: int) -> bool:
+        """Mark a todo as complete"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.mark_done()
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def mark_undone(self, id: int) -> bool:
+        """Mark a todo as incomplete"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.mark_undone()
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def toggle_done(self, id: int) -> bool:
+        """Toggle todo completion status"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.toggle()
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def set_priority(self, id: int, priority: int) -> bool:
+        """Set todo priority"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.set_priority(priority)
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def set_category(self, id: int, category_id: int) -> bool:
+        """Set todo category"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.category_id = category_id
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def add_tag(self, id: int, tag: str) -> bool:
+        """Add a tag to a todo"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.add_tag(tag)
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def remove_tag(self, id: int, tag: str) -> bool:
+        """Remove a tag from a todo"""
+        todo = self.cache.get_todo(id)
+        if todo.id > 0:
+            todo.remove_tag(tag)
+            self.cache.add_todo(todo)
+            return True
+        return False
+    
+    def get_all_todos(self) -> list[Todo]:
+        """Get all todos"""
+        return self.cache.get_all_todos()
+    
+    def get_pending_todos(self) -> list[Todo]:
+        """Get pending todos"""
+        return self.cache.get_pending_todos()
+    
+    def get_completed_todos(self) -> list[Todo]:
+        """Get completed todos"""
+        return self.cache.get_completed_todos()
+    
+    def get_by_category(self, category_id: int) -> list[Todo]:
+        """Get todos by category"""
+        return self.cache.get_by_category(category_id)
+    
+    def get_by_priority(self, priority: int) -> list[Todo]:
+        """Get todos by priority"""
+        return self.cache.get_by_priority(priority)
+    
+    def get_by_tag(self, tag: str) -> list[Todo]:
+        """Get todos by tag"""
+        return self.cache.get_by_tag(tag)
+    
+    def search(self, query: str) -> list[Todo]:
+        """Search todos"""
+        return self.cache.search(query)
+    
+    def get_high_priority(self) -> list[Todo]:
+        """Get high and critical priority todos"""
+        result: list[Todo] = []
+        high = self.cache.get_by_priority(3)
+        critical = self.cache.get_by_priority(4)
+        for t in critical:
+            result.append(t)
+        for t in high:
+            result.append(t)
+        return result
+    
+    def get_categories(self) -> list[Category]:
+        """Get all categories"""
+        return self.cache.get_all_categories()
+    
+    def get_category(self, id: int) -> Category:
+        """Get a category"""
+        return self.cache.get_category(id)
+    
+    def save(self) -> bool:
+        """Save all changes to file"""
+        if self.cache.is_dirty():
+            todos = self.cache.get_all_todos()
+            self.db.save_all_todos(todos)
+            self.cache.mark_clean()
+            return True
+        return False
+    
+    def get_stats(self) -> dict[str, int]:
+        """Get quick statistics"""
+        stats: dict[str, int] = {}
+        stats["total"] = self.cache.get_count()
+        stats["pending"] = self.cache.get_pending_count()
+        stats["completed"] = self.cache.get_completed_count()
+        return stats

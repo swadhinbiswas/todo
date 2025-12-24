@@ -1,0 +1,82 @@
+# User Model - User profile and preferences
+# Supports settings, statistics tracking, and personalization
+
+class UserSettings:
+    """User preferences and settings"""
+    
+    def __init__(self):
+        self.theme: str = "dark"
+        self.default_priority: int = 2  # MEDIUM
+        self.show_completed: bool = True
+        self.sort_by: str = "priority"  # priority, date, name
+        self.notifications_enabled: bool = True
+        self.daily_goal: int = 5
+    
+    def set_theme(self, theme: str) -> None:
+        if theme == "dark" or theme == "light":
+            self.theme = theme
+    
+    def toggle_show_completed(self) -> None:
+        self.show_completed = not self.show_completed
+    
+    def set_sort_by(self, sort: str) -> None:
+        if sort == "priority" or sort == "date" or sort == "name":
+            self.sort_by = sort
+
+
+class UserStats:
+    """Track user productivity statistics"""
+    
+    def __init__(self):
+        self.total_created: int = 0
+        self.total_completed: int = 0
+        self.current_streak: int = 0
+        self.longest_streak: int = 0
+        self.todos_today: int = 0
+        self.completed_today: int = 0
+    
+    def record_creation(self) -> None:
+        self.total_created = self.total_created + 1
+        self.todos_today = self.todos_today + 1
+    
+    def record_completion(self) -> None:
+        self.total_completed = self.total_completed + 1
+        self.completed_today = self.completed_today + 1
+        self.current_streak = self.current_streak + 1
+        if self.current_streak > self.longest_streak:
+            self.longest_streak = self.current_streak
+    
+    def reset_daily(self) -> None:
+        self.todos_today = 0
+        self.completed_today = 0
+    
+    def get_completion_rate(self) -> int:
+        if self.total_created == 0:
+            return 0
+        return (self.total_completed * 100) / self.total_created
+    
+    def get_today_progress(self) -> str:
+        return f"{self.completed_today}/{self.todos_today}"
+
+
+class User:
+    """User profile with settings and statistics"""
+    
+    def __init__(self, id: int, username: str):
+        self.id = id
+        self.username = username
+        self.email: str = ""
+        self.settings: UserSettings = UserSettings()
+        self.stats: UserStats = UserStats()
+        self.created_at: str = ""
+        self.last_login: str = ""
+    
+    def set_email(self, email: str) -> None:
+        self.email = email
+    
+    def get_greeting(self) -> str:
+        return f"Hello, {self.username}!"
+    
+    def get_stats_summary(self) -> str:
+        rate = self.stats.get_completion_rate()
+        return f"Completed: {self.stats.total_completed}/{self.stats.total_created} ({rate}%)"

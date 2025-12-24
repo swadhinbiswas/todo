@@ -1,0 +1,126 @@
+# Utility functions for the todo application
+# Common helpers used across modules
+
+def format_date(timestamp: str) -> str:
+    """Format a timestamp string for display"""
+    if len(timestamp) == 0:
+        return "N/A"
+    return timestamp
+
+
+def truncate(text: str, max_length: int) -> str:
+    """Truncate text to max length with ellipsis"""
+    if len(text) <= max_length:
+        return text
+    return text[:max_length - 3] + "..."
+
+
+def pad_right(text: str, width: int) -> str:
+    """Pad text to fixed width"""
+    if len(text) >= width:
+        return text
+    padding = " " * (width - len(text))
+    return text + padding
+
+
+def pad_left(text: str, width: int) -> str:
+    """Pad text to fixed width (left-aligned number)"""
+    if len(text) >= width:
+        return text
+    padding = " " * (width - len(text))
+    return padding + text
+
+
+def center(text: str, width: int) -> str:
+    """Center text in fixed width"""
+    if len(text) >= width:
+        return text
+    total_padding = width - len(text)
+    left_pad = total_padding / 2
+    right_pad = total_padding - left_pad
+    return " " * left_pad + text + " " * right_pad
+
+
+def repeat_char(char: str, count: int) -> str:
+    """Repeat a character count times"""
+    return char * count
+
+
+def format_percentage(value: int, total: int) -> str:
+    """Format a percentage string"""
+    if total == 0:
+        return "0%"
+    pct = (value * 100) / total
+    return f"{pct}%"
+
+
+def format_progress_bar(value: int, total: int, width: int = 20) -> str:
+    """Create a text-based progress bar"""
+    if total == 0:
+        return "[" + " " * width + "]"
+    
+    filled = (value * width) / total
+    empty = width - filled
+    
+    bar = "█" * filled + "░" * empty
+    return f"[{bar}]"
+
+
+def pluralize(count: int, singular: str, plural: str) -> str:
+    """Return singular or plural form based on count"""
+    if count == 1:
+        return singular
+    return plural
+
+
+def validate_priority(priority: int) -> bool:
+    """Validate priority is in valid range"""
+    return priority >= 1 and priority <= 4
+
+
+def validate_id(id: int) -> bool:
+    """Validate ID is positive"""
+    return id > 0
+
+
+def generate_id(existing_ids: list[int]) -> int:
+    """Generate next available ID"""
+    max_id = 0
+    for id in existing_ids:
+        if id > max_id:
+            max_id = id
+    return max_id + 1
+
+
+class ValidationResult:
+    """Result of a validation check"""
+    
+    def __init__(self, valid: bool, message: str = ""):
+        self.valid = valid
+        self.message = message
+    
+    def is_valid(self) -> bool:
+        return self.valid
+    
+    def get_error(self) -> str:
+        return self.message
+
+
+def validate_todo_title(title: str) -> ValidationResult:
+    """Validate a todo title"""
+    if len(title) == 0:
+        return ValidationResult(False, "Title cannot be empty")
+    if len(title) > 200:
+        return ValidationResult(False, "Title too long (max 200 chars)")
+    return ValidationResult(True)
+
+
+def validate_tag(tag: str) -> ValidationResult:
+    """Validate a tag name"""
+    if len(tag) == 0:
+        return ValidationResult(False, "Tag cannot be empty")
+    if len(tag) > 50:
+        return ValidationResult(False, "Tag too long (max 50 chars)")
+    if " " in tag:
+        return ValidationResult(False, "Tag cannot contain spaces")
+    return ValidationResult(True)

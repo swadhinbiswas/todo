@@ -1,0 +1,114 @@
+# Todo Model - Core data structure for todo items
+# This module defines the Todo class with all properties and methods
+
+class Priority:
+    """Priority levels for todos"""
+    LOW: int = 1
+    MEDIUM: int = 2
+    HIGH: int = 3
+    CRITICAL: int = 4
+    
+    def __init__(self, level: int = 2):
+        self.level = level
+    
+    def to_string(self) -> str:
+        if self.level == 1:
+            return "LOW"
+        elif self.level == 2:
+            return "MEDIUM"
+        elif self.level == 3:
+            return "HIGH"
+        elif self.level == 4:
+            return "CRITICAL"
+        return "UNKNOWN"
+    
+    def get_emoji(self) -> str:
+        if self.level == 1:
+            return "🟢"
+        elif self.level == 2:
+            return "🟡"
+        elif self.level == 3:
+            return "🟠"
+        elif self.level == 4:
+            return "🔴"
+        return "⚪"
+
+
+class Todo:
+    """Represents a single todo item with all properties"""
+    
+    def __init__(self, id: int, title: str, description: str = ""):
+        self.id = id
+        self.title = title
+        self.description = description
+        self.done: int = 0
+        self.priority: int = 2  # Default MEDIUM
+        self.category_id: int = 0
+        self.created_at: str = ""
+        self.completed_at: str = ""
+        self.tags: list[str] = []
+        self.subtasks: list[int] = []  # List of subtask IDs
+        self.parent_id: int = 0  # For subtasks
+    
+    def mark_done(self) -> None:
+        self.done = 1
+    
+    def mark_undone(self) -> None:
+        self.done = 0
+    
+    def toggle(self) -> None:
+        if self.done == 1:
+            self.done = 0
+        else:
+            self.done = 1
+    
+    def is_done(self) -> bool:
+        return self.done == 1
+    
+    def set_priority(self, level: int) -> None:
+        if level >= 1 and level <= 4:
+            self.priority = level
+    
+    def add_tag(self, tag: str) -> None:
+        if tag not in self.tags:
+            self.tags.append(tag)
+    
+    def remove_tag(self, tag: str) -> None:
+        new_tags: list[str] = []
+        for t in self.tags:
+            if t != tag:
+                new_tags.append(t)
+        self.tags = new_tags
+    
+    def has_tag(self, tag: str) -> bool:
+        return tag in self.tags
+    
+    def add_subtask(self, subtask_id: int) -> None:
+        if subtask_id not in self.subtasks:
+            self.subtasks.append(subtask_id)
+    
+    def get_priority_string(self) -> str:
+        p = Priority(self.priority)
+        return p.to_string()
+    
+    def get_priority_emoji(self) -> str:
+        p = Priority(self.priority)
+        return p.get_emoji()
+    
+    def to_dict(self) -> dict[str, str]:
+        """Convert todo to dictionary for serialization"""
+        result: dict[str, str] = {}
+        result["id"] = str(self.id)
+        result["title"] = self.title
+        result["description"] = self.description
+        result["done"] = str(self.done)
+        result["priority"] = str(self.priority)
+        result["category_id"] = str(self.category_id)
+        result["created_at"] = self.created_at
+        result["completed_at"] = self.completed_at
+        return result
+    
+    def to_line(self) -> str:
+        """Serialize to pipe-delimited line for file storage"""
+        tags_str = ",".join(self.tags)
+        return f"{self.id}|{self.title}|{self.description}|{self.done}|{self.priority}|{self.category_id}|{tags_str}"

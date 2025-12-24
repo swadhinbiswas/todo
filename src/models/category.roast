@@ -1,0 +1,65 @@
+# Category Model - Organize todos into categories
+# Supports colors, icons, and hierarchical categories
+
+class Category:
+    """Represents a category for organizing todos"""
+    
+    def __init__(self, id: int, name: str, color: str = "blue"):
+        self.id = id
+        self.name = name
+        self.color = color
+        self.icon: str = "📁"
+        self.parent_id: int = 0  # For nested categories
+        self.todo_count: int = 0
+        self.description: str = ""
+    
+    def set_icon(self, icon: str) -> None:
+        self.icon = icon
+    
+    def set_color(self, color: str) -> None:
+        self.color = color
+    
+    def set_parent(self, parent_id: int) -> None:
+        self.parent_id = parent_id
+    
+    def increment_count(self) -> None:
+        self.todo_count = self.todo_count + 1
+    
+    def decrement_count(self) -> None:
+        if self.todo_count > 0:
+            self.todo_count = self.todo_count - 1
+    
+    def get_display_name(self) -> str:
+        return f"{self.icon} {self.name}"
+    
+    def to_line(self) -> str:
+        """Serialize to pipe-delimited line for file storage"""
+        return f"{self.id}|{self.name}|{self.color}|{self.icon}|{self.parent_id}|{self.description}"
+
+
+# Default categories
+def create_default_categories() -> list[Category]:
+    """Create default category set"""
+    categories: list[Category] = []
+    
+    work = Category(1, "Work", "blue")
+    work.set_icon("💼")
+    categories.append(work)
+    
+    personal = Category(2, "Personal", "green")
+    personal.set_icon("🏠")
+    categories.append(personal)
+    
+    shopping = Category(3, "Shopping", "orange")
+    shopping.set_icon("🛒")
+    categories.append(shopping)
+    
+    health = Category(4, "Health", "red")
+    health.set_icon("❤️")
+    categories.append(health)
+    
+    learning = Category(5, "Learning", "purple")
+    learning.set_icon("📚")
+    categories.append(learning)
+    
+    return categories

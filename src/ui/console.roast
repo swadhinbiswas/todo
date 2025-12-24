@@ -1,0 +1,285 @@
+# Console UI - Terminal-based user interface
+# Provides interactive menu and display functions
+
+from models.todo import Todo
+from models.category import Category
+from services.todo_service import TodoService
+from services.stats_service import StatisticsService
+
+class ConsoleUI:
+    """Terminal-based user interface for the todo app"""
+    
+    def __init__(self, todo_service: TodoService, stats_service: StatisticsService):
+        self.todo_service = todo_service
+        self.stats_service = stats_service
+        self.running: bool = True
+    
+    def clear_screen(self) -> None:
+        """Print newlines to simulate clear screen"""
+        print("\n" * 2)
+    
+    def print_header(self) -> None:
+        """Print application header"""
+        print("")
+        print("╔══════════════════════════════════════════════════╗")
+        print("║       ✅ ADVANCED TODO APP - Roast Edition       ║")
+        print("║         Multi-Module Architecture Demo           ║")
+        print("╚══════════════════════════════════════════════════╝")
+        print("")
+    
+    def print_quick_stats(self) -> None:
+        """Print quick statistics bar"""
+        stats = self.todo_service.get_stats()
+        urgent = self.stats_service.get_urgent_count()
+        
+        print(f"📊 Total: {stats['total']} | ✅ Done: {stats['completed']} | ⏳ Pending: {stats['pending']} | 🔥 Urgent: {urgent}")
+        print("-" * 55)
+    
+    def print_main_menu(self) -> None:
+        """Print the main menu"""
+        print("")
+        print("┌─────────────────────────────────────────────────┐")
+        print("│                   MAIN MENU                     │")
+        print("├─────────────────────────────────────────────────┤")
+        print("│  1. 📋 List all todos                           │")
+        print("│  2. ➕ Add new todo                             │")
+        print("│  3. ✅ Mark todo done                           │")
+        print("│  4. 🔄 Toggle todo status                       │")
+        print("│  5. 🗑️  Delete todo                              │")
+        print("│  6. 🏷️  Manage tags                              │")
+        print("│  7. 📁 Filter by category                       │")
+        print("│  8. 🔍 Search todos                             │")
+        print("│  9. 📊 Show statistics                          │")
+        print("│  0. 💾 Save and exit                            │")
+        print("└─────────────────────────────────────────────────┘")
+        print("")
+    
+    def display_todo(self, todo: Todo) -> None:
+        """Display a single todo with formatting"""
+        status = "✅" if todo.done == 1 else "⬜"
+        priority_emoji = todo.get_priority_emoji()
+        
+        # Get category name
+        category = self.todo_service.get_category(todo.category_id)
+        cat_display = category.get_display_name() if todo.category_id > 0 else ""
+        
+        # Format tags
+        tags_display = ""
+        if len(todo.tags) > 0:
+            tags_display = " [" + ", ".join(todo.tags) + "]"
+        
+        print(f"  {status} {priority_emoji} #{todo.id}: {todo.title}{tags_display}")
+        if len(todo.description) > 0:
+            print(f"       └─ {todo.description}")
+        if len(cat_display) > 0:
+            print(f"       └─ {cat_display}")
+    
+    def display_todo_list(self, todos: list[Todo], title: str = "Todos") -> None:
+        """Display a list of todos"""
+        print("")
+        print(f"─── {title} ({len(todos)}) ───")
+        print("")
+        
+        if len(todos) == 0:
+            print("  No todos found.")
+        else:
+            for todo in todos:
+                self.display_todo(todo)
+        print("")
+    
+    def list_all_todos(self) -> None:
+        """List all todos grouped by status"""
+        pending = self.todo_service.get_pending_todos()
+        completed = self.todo_service.get_completed_todos()
+        
+        if len(pending) > 0:
+            self.display_todo_list(pending, "⏳ Pending")
+        
+        if len(completed) > 0:
+            self.display_todo_list(completed, "✅ Completed")
+        
+        if len(pending) == 0 and len(completed) == 0:
+            print("\n  🎉 No todos yet! Add your first one.\n")
+    
+    def add_todo(self) -> None:
+        """Interactive add todo"""
+        print("\n─── Add New Todo ───\n")
+        
+        print("Enter title: ", end="")
+        title = input("")
+        
+        if len(title) == 0:
+            print("Cancelled - title cannot be empty.")
+            return
+        
+        print("Enter description (optional): ", end="")
+        description = input("")
+        
+        print("Priority (1=Low, 2=Medium, 3=High, 4=Critical) [2]: ", end="")
+        priority_str = input("")
+        priority = 2
+        if len(priority_str) > 0:
+            priority = int(priority_str)
+        
+        # Show categories
+        categories = self.todo_service.get_categories()
+        print("\nCategories:")
+        for cat in categories:
+            print(f"  {cat.id}. {cat.get_display_name()}")
+        print("Select category [0 for none]: ", end="")
+        cat_str = input("")
+        category_id = 0
+        if len(cat_str) > 0:
+            category_id = int(cat_str)
+        
+        # Create the todo
+        todo = self.todo_service.create_todo(title, description)
+        todo.set_priority(priority)
+        todo.category_id = category_id
+        self.todo_service.update_todo(todo)
+        
+        print(f"\n✅ Created todo #{todo.id}: {title}")
+    
+    def mark_done(self) -> None:
+        """Mark a todo as done"""
+        print("\nEnter todo ID to mark done: ", end="")
+        id_str = input("")
+        id = int(id_str)
+        
+        if self.todo_service.mark_done(id):
+            print(f"✅ Marked todo #{id} as done!")
+        else:
+            print(f"❌ Todo #{id} not found.")
+    
+    def toggle_todo(self) -> None:
+        """Toggle a todo's status"""
+        print("\nEnter todo ID to toggle: ", end="")
+        id_str = input("")
+        id = int(id_str)
+        
+        if self.todo_service.toggle_done(id):
+            todo = self.todo_service.get_todo(id)
+            status = "done" if todo.done == 1 else "pending"
+            print(f"🔄 Toggled todo #{id} to {status}")
+        else:
+            print(f"❌ Todo #{id} not found.")
+    
+    def delete_todo(self) -> None:
+        """Delete a todo"""
+        print("\nEnter todo ID to delete: ", end="")
+        id_str = input("")
+        id = int(id_str)
+        
+        todo = self.todo_service.get_todo(id)
+        if todo.id > 0:
+            print(f"Delete '{todo.title}'? (y/n): ", end="")
+            confirm = input("")
+            if confirm == "y" or confirm == "Y":
+                self.todo_service.delete_todo(id)
+                print(f"🗑️ Deleted todo #{id}")
+            else:
+                print("Cancelled.")
+        else:
+            print(f"❌ Todo #{id} not found.")
+    
+    def manage_tags(self) -> None:
+        """Manage tags for a todo"""
+        print("\nEnter todo ID: ", end="")
+        id_str = input("")
+        id = int(id_str)
+        
+        todo = self.todo_service.get_todo(id)
+        if todo.id == 0:
+            print(f"❌ Todo #{id} not found.")
+            return
+        
+        print(f"\nManaging tags for: {todo.title}")
+        print(f"Current tags: {', '.join(todo.tags) if len(todo.tags) > 0 else 'none'}")
+        print("\n1. Add tag")
+        print("2. Remove tag")
+        print("Enter choice: ", end="")
+        choice = input("")
+        
+        if choice == "1":
+            print("Enter tag name: ", end="")
+            tag = input("")
+            self.todo_service.add_tag(id, tag)
+            print(f"🏷️ Added tag: {tag}")
+        elif choice == "2":
+            print("Enter tag to remove: ", end="")
+            tag = input("")
+            self.todo_service.remove_tag(id, tag)
+            print(f"🏷️ Removed tag: {tag}")
+    
+    def filter_by_category(self) -> None:
+        """Filter todos by category"""
+        print("\nCategories:")
+        categories = self.todo_service.get_categories()
+        for cat in categories:
+            print(f"  {cat.id}. {cat.get_display_name()}")
+        
+        print("\nEnter category ID: ", end="")
+        cat_str = input("")
+        cat_id = int(cat_str)
+        
+        category = self.todo_service.get_category(cat_id)
+        todos = self.todo_service.get_by_category(cat_id)
+        self.display_todo_list(todos, f"{category.get_display_name()}")
+    
+    def search_todos(self) -> None:
+        """Search todos"""
+        print("\nEnter search query: ", end="")
+        query = input("")
+        
+        if len(query) == 0:
+            print("Cancelled.")
+            return
+        
+        results = self.todo_service.search(query)
+        self.display_todo_list(results, f"Search: '{query}'")
+    
+    def show_stats(self) -> None:
+        """Show statistics report"""
+        self.stats_service.print_report()
+    
+    def save_and_exit(self) -> None:
+        """Save and exit the app"""
+        print("\n💾 Saving...")
+        self.todo_service.save()
+        print("✅ Saved successfully!")
+        print("\n👋 Goodbye!\n")
+        self.running = False
+    
+    def run(self) -> None:
+        """Main application loop"""
+        self.print_header()
+        
+        while self.running:
+            self.print_quick_stats()
+            self.print_main_menu()
+            
+            print("Enter choice: ", end="")
+            choice = input("")
+            
+            if choice == "1":
+                self.list_all_todos()
+            elif choice == "2":
+                self.add_todo()
+            elif choice == "3":
+                self.mark_done()
+            elif choice == "4":
+                self.toggle_todo()
+            elif choice == "5":
+                self.delete_todo()
+            elif choice == "6":
+                self.manage_tags()
+            elif choice == "7":
+                self.filter_by_category()
+            elif choice == "8":
+                self.search_todos()
+            elif choice == "9":
+                self.show_stats()
+            elif choice == "0":
+                self.save_and_exit()
+            else:
+                print("\n❌ Invalid choice. Please try again.\n")

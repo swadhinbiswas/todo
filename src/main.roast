@@ -1,0 +1,446 @@
+# Advanced Todo App - Complete Version
+# A feature-rich todo application demonstrating Roast capabilities
+
+class Todo:
+    def __init__(self, id: int, title: str, done: int = 0):
+        self.id = id
+        self.title = title
+        self.done = done
+        self.priority: int = 2  # 1=Low, 2=Med, 3=High, 4=Critical
+        self.tags: list[str] = []
+    
+    def mark_done(self) -> None:
+        self.done = 1
+    
+    def mark_undone(self) -> None:
+        self.done = 0
+    
+    def toggle(self) -> None:
+        if self.done == 1:
+            self.done = 0
+        else:
+            self.done = 1
+    
+    def add_tag(self, tag: str) -> None:
+        if tag not in self.tags:
+            self.tags.append(tag)
+    
+    def has_tag(self, tag: str) -> bool:
+        return tag in self.tags
+    
+    def to_line(self) -> str:
+        tags_str = ",".join(self.tags)
+        return f"{self.id}|{self.title}|{self.done}|{self.priority}|{tags_str}"
+
+
+DATA_FILE: str = "/tmp/advanced_todo_data.txt"
+
+
+def print_header() -> None:
+    print("")
+    print("╔══════════════════════════════════════════════════╗")
+    print("║       ✅ ADVANCED TODO APP - Roast Edition       ║")
+    print("║         Built with Kitchen Package Manager       ║")
+    print("╚══════════════════════════════════════════════════╝")
+    print("")
+
+
+def print_menu() -> None:
+    print("")
+    print("┌─────────────────────────────────────────────────┐")
+    print("│                   MAIN MENU                     │")
+    print("├─────────────────────────────────────────────────┤")
+    print("│  1. 📋 List all todos                           │")
+    print("│  2. ➕ Add new todo                             │")
+    print("│  3. ✅ Mark todo done                           │")
+    print("│  4. 🔄 Toggle todo status                       │")
+    print("│  5. 🗑️  Delete todo                              │")
+    print("│  6. 🏷️  Add tag                                  │")
+    print("│  7. 🔍 Search todos                             │")
+    print("│  8. 📊 Show statistics                          │")
+    print("│  0. 💾 Save and exit                            │")
+    print("└─────────────────────────────────────────────────┘")
+    print("")
+
+
+def get_priority_emoji(p: int) -> str:
+    if p == 1:
+        return "🟢"
+    elif p == 2:
+        return "🟡"
+    elif p == 3:
+        return "🟠"
+    elif p == 4:
+        return "🔴"
+    return "⚪"
+
+
+def parse_todo_line(line: str) -> Todo:
+    """Parse a pipe-delimited line into a Todo object"""
+    parts = line.split("|")
+    if len(parts) < 3:
+        return Todo(0, "")
+    
+    id_num = int(parts[0])
+    title = parts[1]
+    done = int(parts[2])
+    priority = 2
+    if len(parts) > 3:
+        priority = int(parts[3])
+    
+    todo = Todo(id_num, title, done)
+    todo.priority = priority
+    
+    # Parse tags if present
+    if len(parts) > 4 and len(parts[4]) > 0:
+        tag_list = parts[4].split(",")
+        for tag in tag_list:
+            if len(tag) > 0:
+                todo.add_tag(tag)
+    
+    return todo
+
+
+def load_todos_from_file() -> dict[int, Todo]:
+    """Load todos from the data file"""
+    todos: dict[int, Todo] = {}
+    try:
+        f = open(DATA_FILE, "r")
+        content = f.read()
+        f.close()
+        
+        lines = content.split("\n")
+        for line in lines:
+            if len(line) > 0:
+                todo = parse_todo_line(line)
+                if todo.id > 0:
+                    todos[todo.id] = todo
+    except:
+        pass  # File doesn't exist yet
+    
+    return todos
+
+
+def save_todos_to_file(todos: dict[int, Todo], next_id: int) -> None:
+    """Save todos to the data file"""
+    content: str = ""
+    for id in range(1, next_id):
+        if id in todos:
+            t: Todo = todos[id]
+            content = content + t.to_line() + "\n"
+    
+    f = open(DATA_FILE, "w")
+    f.write(content)
+    f.close()
+
+
+def display_todo(t: Todo) -> None:
+    """Display a single todo with formatting"""
+    status = "✅" if t.done == 1 else "⬜"
+    emoji = get_priority_emoji(t.priority)
+    
+    tags_str = ""
+    if len(t.tags) > 0:
+        tags_str = " [" + ", ".join(t.tags) + "]"
+    
+    print(f"  {status} {emoji} #{t.id}: {t.title}{tags_str}")
+
+
+def show_statistics(todos: dict[int, Todo]) -> None:
+    """Show detailed statistics"""
+    total = len(todos)
+    done = 0
+    pending = 0
+    critical = 0
+    high = 0
+    medium = 0
+    low = 0
+    
+    for id in todos:
+        t: Todo = todos[id]
+        if t.done == 1:
+            done = done + 1
+        else:
+            pending = pending + 1
+            if t.priority == 4:
+                critical = critical + 1
+            elif t.priority == 3:
+                high = high + 1
+            elif t.priority == 2:
+                medium = medium + 1
+            else:
+                low = low + 1
+    
+    print("")
+    print("═" * 55)
+    print("           📊 PRODUCTIVITY REPORT")
+    print("═" * 55)
+    print("")
+    
+    print(f"  📋 Total Tasks:     {total}")
+    print(f"  ✅ Completed:       {done}")
+    print(f"  ⏳ Pending:         {pending}")
+    
+    if total > 0:
+        rate: int = (done * 100) / total
+        filled: int = (rate * 20) / 100
+        empty: int = 20 - filled
+        bar = "█" * filled + "░" * empty
+        print(f"  📈 Completion:      [{bar}] {rate}%")
+    print("")
+    
+    if pending > 0:
+        print("  Priority Breakdown (Pending Tasks):")
+        print(f"    🔴 Critical:  {critical}")
+        print(f"    🟠 High:      {high}")
+        print(f"    🟡 Medium:    {medium}")
+        print(f"    🟢 Low:       {low}")
+        print("")
+    
+    urgent = critical + high
+    if urgent > 0:
+        print(f"  ⚠️  You have {urgent} urgent task(s) pending!")
+        print("")
+    
+    # Productivity score
+    score = 0
+    if total > 0:
+        score = (done * 100) / total
+        if urgent == 0:
+            score = score + 20
+            if score > 100:
+                score = 100
+    
+    grade = ""
+    if score >= 90:
+        grade = "A+ 🌟 Excellent!"
+    elif score >= 80:
+        grade = "A 😊 Great job!"
+    elif score >= 70:
+        grade = "B 👍 Good progress"
+    elif score >= 60:
+        grade = "C 😐 Keep going"
+    else:
+        grade = "D 💪 Time to focus"
+    
+    print(f"  🏆 Productivity Score: {score}/100 - {grade}")
+    print("")
+    print("═" * 55)
+
+
+def run_app() -> None:
+    print_header()
+    
+    # Try to load saved todos
+    print("📂 Loading saved todos...")
+    todos = load_todos_from_file()
+    
+    # Find the next available ID
+    next_id: int = 1
+    for id in todos:
+        if id >= next_id:
+            next_id = id + 1
+    
+    if len(todos) > 0:
+        print(f"   ✅ Loaded {len(todos)} saved todo(s)")
+    else:
+        # Create sample todos if no saved data
+        print("   No saved data found. Creating sample todos...")
+        todos[1] = Todo(1, "Complete project proposal")
+        todos[1].priority = 4
+        todos[1].add_tag("work")
+        todos[2] = Todo(2, "Review pull requests")
+        todos[2].priority = 3
+        todos[2].add_tag("work")
+        todos[3] = Todo(3, "Buy groceries")
+        todos[3].add_tag("personal")
+        todos[4] = Todo(4, "Learn Roast language")
+        todos[4].priority = 3
+        todos[4].add_tag("learning")
+        todos[5] = Todo(5, "Morning workout", 1)  # Already done
+        todos[5].add_tag("health")
+        next_id = 6
+        print(f"   Created 5 sample todos")
+    
+    running: int = 1
+    while running == 1:
+        # Quick stats bar
+        total = len(todos)
+        done = 0
+        pending = 0
+        urgent = 0
+        for id in todos:
+            t: Todo = todos[id]
+            if t.done == 1:
+                done = done + 1
+            else:
+                pending = pending + 1
+                if t.priority >= 3:
+                    urgent = urgent + 1
+        
+        print(f"\n📊 Total: {total} | ✅ Done: {done} | ⏳ Pending: {pending} | 🔥 Urgent: {urgent}")
+        print("-" * 55)
+        
+        print_menu()
+        print("Choice: ", end="")
+        choice: str = input("")
+        
+        if choice == "1":
+            # List all todos
+            print("\n─── ⏳ Pending Tasks ───\n")
+            p_count = 0
+            for id in range(1, next_id):
+                if id in todos:
+                    t: Todo = todos[id]
+                    if t.done == 0:
+                        display_todo(t)
+                        p_count = p_count + 1
+            if p_count == 0:
+                print("  No pending todos.")
+            
+            print("\n─── ✅ Completed Tasks ───\n")
+            d_count = 0
+            for id in range(1, next_id):
+                if id in todos:
+                    t: Todo = todos[id]
+                    if t.done == 1:
+                        display_todo(t)
+                        d_count = d_count + 1
+            if d_count == 0:
+                print("  No completed todos.")
+            
+            if p_count == 0 and d_count == 0:
+                print("\n  🎉 No todos yet! Add your first one.\n")
+            
+        elif choice == "2":
+            # Add new todo
+            print("\n─── Add New Todo ───\n")
+            print("Title: ", end="")
+            title: str = input("")
+            if len(title) > 0:
+                t = Todo(next_id, title)
+                print("Priority (1=Low, 2=Med, 3=High, 4=Critical) [2]: ", end="")
+                p_str: str = input("")
+                if len(p_str) > 0:
+                    t.priority = int(p_str)
+                print("Tag (optional): ", end="")
+                tag_input: str = input("")
+                if len(tag_input) > 0:
+                    t.add_tag(tag_input)
+                
+                todos[next_id] = t
+                emoji = get_priority_emoji(t.priority)
+                print(f"\n✅ Created: #{next_id} - {emoji} {title}")
+                next_id = next_id + 1
+            else:
+                print("Cancelled.")
+                
+        elif choice == "3":
+            # Mark done
+            print("\nEnter todo ID: ", end="")
+            id_str: str = input("")
+            id_num: int = int(id_str)
+            if id_num in todos:
+                t: Todo = todos[id_num]
+                if t.done == 1:
+                    print(f"ℹ️  Todo #{id_num} is already done.")
+                else:
+                    t.mark_done()
+                    print(f"✅ Marked done: {t.title}")
+            else:
+                print(f"❌ Todo #{id_num} not found.")
+                
+        elif choice == "4":
+            # Toggle status
+            print("\nEnter todo ID: ", end="")
+            id_str: str = input("")
+            id_num: int = int(id_str)
+            if id_num in todos:
+                t: Todo = todos[id_num]
+                old_status = "done" if t.done == 1 else "pending"
+                t.toggle()
+                new_status = "done" if t.done == 1 else "pending"
+                print(f"🔄 Toggled #{id_num}: {old_status} → {new_status}")
+            else:
+                print(f"❌ Todo #{id_num} not found.")
+                
+        elif choice == "5":
+            # Delete
+            print("\nEnter todo ID: ", end="")
+            id_str: str = input("")
+            id_num: int = int(id_str)
+            if id_num in todos:
+                t: Todo = todos[id_num]
+                print(f"Delete '{t.title}'? (y/n): ", end="")
+                confirm: str = input("")
+                if confirm == "y" or confirm == "Y":
+                    del todos[id_num]
+                    print(f"🗑️ Deleted!")
+                else:
+                    print("Cancelled.")
+            else:
+                print(f"❌ Todo #{id_num} not found.")
+                
+        elif choice == "6":
+            # Add tag
+            print("\nEnter todo ID: ", end="")
+            id_str: str = input("")
+            id_num: int = int(id_str)
+            if id_num in todos:
+                t: Todo = todos[id_num]
+                tags_display = ", ".join(t.tags) if len(t.tags) > 0 else "none"
+                print(f"Current tags: {tags_display}")
+                print("Enter tag to add: ", end="")
+                new_tag: str = input("")
+                if len(new_tag) > 0:
+                    t.add_tag(new_tag)
+                    print(f"🏷️ Added tag: {new_tag}")
+            else:
+                print(f"❌ Todo #{id_num} not found.")
+                
+        elif choice == "7":
+            # Search
+            print("\n🔍 Enter search query: ", end="")
+            query: str = input("")
+            if len(query) > 0:
+                print(f"\n─── Search Results for '{query}' ───\n")
+                count = 0
+                for id in range(1, next_id):
+                    if id in todos:
+                        t: Todo = todos[id]
+                        if query in t.title:
+                            display_todo(t)
+                            count = count + 1
+                if count == 0:
+                    print("  No matching todos found.")
+                else:
+                    print(f"\n  Found {count} matching todo(s).")
+            else:
+                print("Cancelled.")
+                
+        elif choice == "8":
+            # Statistics
+            show_statistics(todos)
+            
+        elif choice == "0":
+            # Save and exit
+            print("\n💾 Saving...")
+            save_todos_to_file(todos, next_id)
+            print(f"✅ Saved {len(todos)} todo(s) to {DATA_FILE}")
+            print("\n👋 Goodbye!\n")
+            running = 0
+            
+        else:
+            print("\n❌ Invalid choice. Please try again.\n")
+
+
+def main() -> int:
+    print("")
+    print("🚀 Advanced Todo App")
+    print("   Built with Roast Language & Kitchen")
+    print("")
+    run_app()
+    return 0
+
+
+main()

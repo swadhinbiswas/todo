@@ -1,0 +1,175 @@
+# Tests for the Todo Model
+# Unit tests for todo creation, modification, and serialization
+
+from models.todo import Todo, Priority
+
+def test_todo_creation() -> bool:
+    """Test todo creation"""
+    todo = Todo(1, "Test title", "Test description")
+    
+    if todo.id != 1:
+        print("FAIL: id should be 1")
+        return False
+    
+    if todo.title != "Test title":
+        print("FAIL: title mismatch")
+        return False
+    
+    if todo.description != "Test description":
+        print("FAIL: description mismatch")
+        return False
+    
+    if todo.done != 0:
+        print("FAIL: new todo should not be done")
+        return False
+    
+    print("PASS: test_todo_creation")
+    return True
+
+
+def test_todo_done_toggle() -> bool:
+    """Test marking todo as done/undone"""
+    todo = Todo(1, "Test")
+    
+    if todo.is_done():
+        print("FAIL: new todo should not be done")
+        return False
+    
+    todo.mark_done()
+    if not todo.is_done():
+        print("FAIL: todo should be done after mark_done")
+        return False
+    
+    todo.mark_undone()
+    if todo.is_done():
+        print("FAIL: todo should not be done after mark_undone")
+        return False
+    
+    todo.toggle()
+    if not todo.is_done():
+        print("FAIL: todo should be done after toggle from undone")
+        return False
+    
+    print("PASS: test_todo_done_toggle")
+    return True
+
+
+def test_todo_priority() -> bool:
+    """Test priority setting"""
+    todo = Todo(1, "Test")
+    
+    # Default priority should be medium (2)
+    if todo.priority != 2:
+        print("FAIL: default priority should be 2")
+        return False
+    
+    todo.set_priority(4)
+    if todo.priority != 4:
+        print("FAIL: priority should be 4 after set")
+        return False
+    
+    # Invalid priority should be ignored
+    todo.set_priority(10)
+    if todo.priority != 4:
+        print("FAIL: invalid priority should be ignored")
+        return False
+    
+    print("PASS: test_todo_priority")
+    return True
+
+
+def test_todo_tags() -> bool:
+    """Test tag management"""
+    todo = Todo(1, "Test")
+    
+    if len(todo.tags) != 0:
+        print("FAIL: new todo should have no tags")
+        return False
+    
+    todo.add_tag("work")
+    todo.add_tag("urgent")
+    
+    if len(todo.tags) != 2:
+        print("FAIL: should have 2 tags")
+        return False
+    
+    if not todo.has_tag("work"):
+        print("FAIL: should have 'work' tag")
+        return False
+    
+    # Adding duplicate should be ignored
+    todo.add_tag("work")
+    if len(todo.tags) != 2:
+        print("FAIL: duplicate tag should not be added")
+        return False
+    
+    todo.remove_tag("work")
+    if todo.has_tag("work"):
+        print("FAIL: 'work' tag should be removed")
+        return False
+    
+    print("PASS: test_todo_tags")
+    return True
+
+
+def test_priority_class() -> bool:
+    """Test Priority class"""
+    p = Priority(3)
+    
+    if p.to_string() != "HIGH":
+        print("FAIL: priority 3 should be HIGH")
+        return False
+    
+    if p.get_emoji() != "🟠":
+        print("FAIL: high priority emoji should be 🟠")
+        return False
+    
+    print("PASS: test_priority_class")
+    return True
+
+
+def run_all_tests() -> None:
+    """Run all todo model tests"""
+    print("")
+    print("=" * 50)
+    print("  Running Todo Model Tests")
+    print("=" * 50)
+    print("")
+    
+    passed = 0
+    failed = 0
+    
+    if test_todo_creation():
+        passed = passed + 1
+    else:
+        failed = failed + 1
+    
+    if test_todo_done_toggle():
+        passed = passed + 1
+    else:
+        failed = failed + 1
+    
+    if test_todo_priority():
+        passed = passed + 1
+    else:
+        failed = failed + 1
+    
+    if test_todo_tags():
+        passed = passed + 1
+    else:
+        failed = failed + 1
+    
+    if test_priority_class():
+        passed = passed + 1
+    else:
+        failed = failed + 1
+    
+    print("")
+    print("=" * 50)
+    total = passed + failed
+    print(f"  Results: {passed}/{total} passed, {failed} failed")
+    print("=" * 50)
+
+
+# Run tests
+run_all_tests()
